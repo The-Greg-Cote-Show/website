@@ -100,6 +100,11 @@ if (vm) {
   });
 }
 
+// Close the More menu on a click elsewhere or Escape
+const more = document.querySelector(".more");
+document.addEventListener("click", ev => { if (!more.contains(ev.target)) more.open = false; });
+document.addEventListener("keydown", ev => { if (ev.key === "Escape" && more.open) { more.open = false; more.querySelector("summary").focus(); } });
+
 // Podcast player. Without JavaScript, the browser's own controls show instead.
 document.querySelectorAll(".player").forEach(box => {
   const audio = box.querySelector("audio"), clock = s => {
@@ -148,4 +153,17 @@ document.querySelectorAll(".player").forEach(box => {
     speed.textContent = r + "x";
     speed.setAttribute("aria-label", `Speed ${r}x`);
   });
+  // In layouts with a Listen panel, a started episode stays in reach after you scroll past it
+  const panel = box.closest(".listen");
+  if (panel && getComputedStyle(panel).display === "block") {
+    let past = false;
+    const dock = () => {
+      const on = past && (!audio.paused || audio.currentTime > 0);
+      if (on === box.classList.contains("docked")) return;
+      panel.style.minHeight = on ? panel.offsetHeight + "px" : "";
+      box.classList.toggle("docked", on);
+    };
+    new IntersectionObserver(([x]) => { past = !x.isIntersecting && x.boundingClientRect.top < 0; dock(); }).observe(panel);
+    audio.addEventListener("play", dock);
+  }
 });

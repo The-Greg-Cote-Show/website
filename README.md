@@ -3,7 +3,9 @@
 A static site built from the podcast feed. Publish an episode on Captivate and it appears here by itself.
 
 - `site.json`: links, shop items, text and settings
-- `static/style.css`: the look (colors are at the top)
+- `static/style.css`: the base styles
+- `static/looks.css`: the looks built on it. `"look"` in `site.json` picks one; `theater-miami` is Theater in teal, gold and orange
+- `"extras"` in `site.json`: the sites in the More menu
 - `build.py`: turns the feed into pages, standard Python only
 - `check.py`: catches broken links and missing episodes before anything goes out
 - `.github/workflows/site.yml`: rebuilds on every change, around the Monday release, and every 6 hours

@@ -4,6 +4,7 @@
   "live_url": "https://www.thegregcoteshow.com",
   "feed": "https://feeds.captivate.fm/thegregcoteshow/",
   "preview": true,
+  "look": "theater",
   "message_endpoint": "",
   "voicemail_endpoint": "",
   "voicemail_seconds": 120,
@@ -88,6 +89,11 @@
       "https://store.mangopublishinggroup.com/products/back-in-my-day",
       "back-in-my-day.webp"
     ]
+  ],
+  "extras": [
+    ["PFPI", "Pro Football Predictions Incorporated", "https://pfpi.me/"],
+    ["Catchphrase results", "How you voted on Greg's Top 75", "https://catchphrases.thegregcoteshow.com/results.html"],
+    ["The Cote Cup", "The 2026 Cote Cup", "https://cotecup.thegregcoteshow.com/"]
   ],
   "slug_overrides": {
     "The Greg Cote Show (2020): Episode 1": "greg-cote-show-2020-episode-1",

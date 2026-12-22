@@ -4,7 +4,7 @@
   python build.py --offline  build from the saved data/episodes.json
 BASE_PATH (environment) is the folder the site is served from, e.g. /website
 """
-import html, json, os, re, shutil, sys, time, unicodedata, urllib.request
+import hashlib, html, json, os, re, shutil, sys, time, unicodedata, urllib.request
 import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
@@ -182,13 +182,40 @@ MIC = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-
 NAV = [("Episodes", "episodes/"), ("Videos", "videos/"), ("Shop", "store/"), ("About", "about/"), ("Contact", "contact/")]
 
 
+def asset(name):
+    """Address that changes when the file does, so browsers never mix old styles with new pages."""
+    return f"{BASE}/static/{name}?v={hashlib.sha256((ROOT / 'static' / name).read_bytes()).hexdigest()[:8]}"
+
+
+# The site's look is "look" in site.json; styles are in static/looks.css.
+# "python build.py --looks" adds a bar for comparing them all on this computer.
+LOOKS = [("current", "First version"), ("theater", "Theater"), ("theater-miami", "Theater Miami"), ("rundown", "Rundown"), ("miami", "Miami")]
+FONTS = {"current": ["Lato", "Oxygen"], "theater": ["Archivo"], "theater-miami": ["Outfit"], "rundown": ["Figtree"], "miami": ["Outfit"]}
+COMPARE = "--looks" in sys.argv
+if C["look"] not in FONTS:
+    sys.exit(f'"look" in site.json must be one of: {", ".join(FONTS)}')
+FAMILIES = "&".join(f"family={f}:wght@400;700" for f in (sorted(set(sum(FONTS.values(), []))) if COMPARE else FONTS[C["look"]]))
+LOOK_HEAD = f"""<script>{{
+  const all = {json.dumps([k for k, _ in LOOKS])};
+  let look = new URLSearchParams(location.search).get("look");
+  try {{ if (all.includes(look)) localStorage.setItem("look", look); else look = localStorage.getItem("look"); }} catch {{}}
+  if (!all.includes(look)) look = "{C['look']}";
+  document.documentElement.dataset.look = look;
+  addEventListener("DOMContentLoaded", () => document.querySelector(`.looks a[href="?look=${{look}}"]`).setAttribute("aria-current", "true"));
+}}</script>
+"""
+LOOK_BAR = ('<nav class="looks" aria-label="Preview looks"><div class="wrap"><span>Preview look:</span>'
+            + "".join(f'<a href="?look={k}">{n}</a>' for k, n in LOOKS) + "</div></nav>")
+
+
 def page(path, title, body, desc=None, extra=""):
     full = C["title"] if not title else f"{title} | {C['title']}"
     nav = "".join(f'<a href="{url(p)}"{" aria-current=page" if p == path else ""}>{n}</a>' for n, p in NAV)
+    extras = "".join(f'<a href="{e(u)}">{e(n)}<span>{e(d)}</span></a>' for n, d, u in C["extras"])
     robots = '<meta name="robots" content="noindex">' if C["preview"] else f'<link rel="canonical" href="{C["live_url"]}/{path}">'
     fab = "" if path == "voicemail/" else f'<a class="fab" href="{url("voicemail/")}" aria-label="Leave a voicemail">{MIC}</a>'
     doc = f"""<!doctype html>
-<html lang="en">
+<html lang="en" data-look="{C['look']}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -203,18 +230,20 @@ def page(path, title, body, desc=None, extra=""):
 <link rel="alternate" type="application/rss+xml" title="{e(C['title'])}" href="{e(C['feed'])}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Oxygen:wght@400;700&display=swap">
-<link rel="stylesheet" href="{url('static/style.css')}">
-<script src="{url('static/app.js')}" defer></script>
-{extra}</head>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?{FAMILIES}&display=swap">
+<link rel="stylesheet" href="{asset('style.css')}">
+<link rel="stylesheet" href="{asset('looks.css')}">
+<script src="{asset('app.js')}" defer></script>
+{LOOK_HEAD if COMPARE else ''}{extra}</head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+{LOOK_BAR if COMPARE else ''}
 <header class="top"><div class="wrap">
 <a class="brand" href="{url()}"><img src="{url('static/logo-small.webp')}" width="44" height="44" alt=""><span>The Greg Cote Show <span class="with">with Greg Cote</span></span></a>
-<nav aria-label="Main">{nav}</nav>
+<nav aria-label="Main">{nav}<details class="more"><summary>More</summary><div>{extras}</div></details></nav>
 {links(C['social'], 'icons')}
 </div></header>
-<main id="main">{body}</main>
+<main id="main"{' class="home"' if not path else ""}>{body}</main>
 <footer><div class="wrap">
 <div><strong>{e(C['title'])}</strong><p>&copy; That Kinda Thing Productions, L.L.C.</p></div>
 <nav aria-label="Footer">{nav}<a href="{url('reviews/')}">Reviews</a><a href="{url('voicemail/')}">Voicemail</a></nav>
@@ -271,9 +300,10 @@ def build(eps):
              'title="Videos from The Greg Cote Show" loading="lazy" allowfullscreen '
              'referrerpolicy="strict-origin-when-cross-origin"></iframe></div>')
 
+    art = f' style="--art:url(https://i.ytimg.com/vi/{e(new["video"])}/mqdefault.jpg)"' if new.get("video") else ""
     page("", "", f"""
-<section class="now{'' if new.get('video') else ' novideo'}"><div class="wrap">
-<div class="watch">{video(new)}{player(new)}</div>
+<section class="now{'' if new.get('video') else ' novideo'}"{art}><div class="wrap">
+<div class="watch">{video(new)}<div class="listen">{player(new)}</div></div>
 <div class="about"><p class="meta">Latest episode &middot; {day(new)}</p>
 <h1><a href="{url(new['slug'] + '/')}">{e(head(new))}</a></h1>
 <p>{e(new['short'])}</p><p><a class="btn light" href="{url(new['slug'] + '/')}">Show notes</a></p>

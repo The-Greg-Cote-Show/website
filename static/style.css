@@ -21,12 +21,22 @@ main > .wrap { padding-block: 44px 64px; }
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 12px; top: 12px; background: #fff; color: #000; padding: 8px 14px; z-index: 5; }
 
-.top { background: var(--head); }
+.top { background: var(--head); position: relative; z-index: 5; }
+.listen { display: contents; }
 .top .wrap { display: flex; align-items: center; gap: 28px; min-height: 72px; }
 .brand { display: flex; align-items: center; gap: 12px; margin-right: auto; font: 400 1.3rem/1.2 var(--display); color: var(--ink); text-decoration: none; }
 .top nav { display: flex; gap: 24px; }
 .top nav a { color: var(--ink); text-decoration: none; padding: 10px 0; font-size: 1rem; }
 .top nav a:hover, .top nav a[aria-current] { box-shadow: inset 0 -2px #fff; }
+.more { position: relative; }
+.more summary { list-style: none; white-space: nowrap; cursor: pointer; padding: 10px 0; }
+.more summary::-webkit-details-marker { display: none; }
+.more summary::after { content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 2px 3px 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.more[open] summary::after { transform: rotate(225deg); margin-bottom: -1px; }
+.more div { position: absolute; right: 0; top: 100%; width: 290px; padding: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px #0006; }
+.top nav .more a { display: block; padding: 10px 12px; border-radius: 7px; line-height: 1.35; }
+.top nav .more a:hover { background: var(--card-2); box-shadow: none; }
+.more a span { display: block; color: var(--soft); font-size: .9rem; }
 .icons { list-style: none; display: flex; gap: 4px; margin: 0; padding: 0; }
 .icons a { display: block; padding: 9px; color: var(--ink); }
 .icons a:hover { color: var(--link); }
@@ -163,7 +173,8 @@ footer nav a:hover { text-decoration: underline; }
   .brand img { width: 36px; height: 36px; }
   .top .icons { gap: 0; }
   .top .icons a { padding: 8px 6px; }
-  .top nav a { font-size: .97rem; }
+  .top nav { gap: 4px; }
+  .top nav a, .more summary { font-size: .92rem; }
   .cover { display: none; }
   .talk .wrap { padding: 0; }
   .talk .wrap::before { position: static; display: block; aspect-ratio: 2.2; -webkit-mask: linear-gradient(#000 70%, #0000); mask: linear-gradient(#000 70%, #0000); }

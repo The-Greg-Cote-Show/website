@@ -8,7 +8,7 @@ for f in OUT.rglob("*.html"):
     t = f.read_text("utf-8")
     if t.count("<h1") != 1:
         bad.append(f"{f}: needs exactly one h1")
-    for u in re.findall(r'(?:href|src)="(/[^"#]*)', t):
+    for u in re.findall(r'(?:href|src)="(/[^"#?]*)', t):
         if not u.startswith(BASE + "/"):
             bad.append(f"{f}: {u} is outside {BASE}")
         seen.add(u[len(BASE):])
