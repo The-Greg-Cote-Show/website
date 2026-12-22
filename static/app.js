@@ -100,13 +100,52 @@ if (vm) {
   });
 }
 
-// Look picker (preview only)
-const looks = document.querySelectorAll(".looks button");
-const mark = () => looks.forEach(b => b.setAttribute("aria-pressed", b.dataset.set === document.documentElement.dataset.look));
-looks.forEach(b => b.addEventListener("click", () => {
-  document.documentElement.dataset.look = b.dataset.set;
-  try { localStorage.look = b.dataset.set; } catch {}
-  const u = new URL(location); u.searchParams.set("look", b.dataset.set); history.replaceState(null, "", u);
-  mark();
-}));
-mark();
+// Podcast player. Without JavaScript, the browser's own controls show instead.
+document.querySelectorAll(".player").forEach(box => {
+  const audio = box.querySelector("audio"), clock = s => {
+    s = Math.max(0, Math.floor(s || 0));
+    const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, "0");
+    return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`;
+  };
+  const listed = box.dataset.length.split(":").reduce((a, b) => a * 60 + Number(b), 0) || 0;
+  const length = () => Number.isFinite(audio.duration) ? audio.duration : listed;
+  audio.controls = false;
+  const ui = document.createElement("div");
+  ui.className = "ctl";
+  ui.innerHTML = `<button type="button" class="skip15" data-by="-15" aria-label="Back 15 seconds">-15</button>
+<button type="button" class="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="p" d="M7 4v16l13-8z"/><path class="s" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+<button type="button" class="skip15" data-by="15" aria-label="Forward 15 seconds">+15</button>
+<span class="t0">0:00</span><input type="range" min="0" max="1000" value="0" aria-label="Position"><span class="t1">${clock(listed)}</span>
+<button type="button" class="speed" aria-label="Speed 1x">1x</button>`;
+  audio.after(ui);
+  const play = ui.querySelector(".play"), bar = ui.querySelector("input"), t0 = ui.querySelector(".t0"), t1 = ui.querySelector(".t1"), speed = ui.querySelector(".speed");
+  let dragging = false, wanted = null;
+  const seek = s => {
+    s = Math.min(Math.max(0, s), length());
+    if (audio.readyState) audio.currentTime = s; else { wanted = s; audio.preload = "metadata"; audio.load(); }
+    draw(s);
+  };
+  const draw = s => {
+    const part = length() ? s / length() : 0;
+    if (!dragging) bar.value = part * 1000;
+    bar.style.setProperty("--done", part * 100 + "%");
+    bar.setAttribute("aria-valuetext", `${clock(s)} of ${clock(length())}`);
+    t0.textContent = clock(s);
+    t1.textContent = clock(length());
+  };
+  play.addEventListener("click", () => audio.paused ? audio.play().catch(() => {}) : audio.pause());
+  audio.addEventListener("play", () => { box.classList.add("on"); play.setAttribute("aria-label", "Pause"); });
+  audio.addEventListener("pause", () => { box.classList.remove("on"); play.setAttribute("aria-label", "Play"); });
+  audio.addEventListener("loadedmetadata", () => { if (wanted !== null) { audio.currentTime = wanted; wanted = null; } draw(audio.currentTime); });
+  audio.addEventListener("timeupdate", () => { if (!dragging) draw(audio.currentTime); });
+  audio.addEventListener("error", () => { t1.textContent = "Couldn't load"; });
+  bar.addEventListener("input", () => { dragging = true; draw(bar.value / 1000 * length()); });
+  bar.addEventListener("change", () => { dragging = false; seek(bar.value / 1000 * length()); });
+  ui.querySelectorAll(".skip15").forEach(b => b.addEventListener("click", () => seek((wanted ?? audio.currentTime) + Number(b.dataset.by))));
+  speed.addEventListener("click", () => {
+    const all = [1, 1.25, 1.5, 2], r = all[(all.indexOf(audio.playbackRate) + 1) % all.length];
+    audio.defaultPlaybackRate = audio.playbackRate = r;
+    speed.textContent = r + "x";
+    speed.setAttribute("aria-label", `Speed ${r}x`);
+  });
+});

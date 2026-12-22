@@ -11,68 +11,82 @@
   "players": [
     [
       "Apple Podcasts",
-      "https://podcasts.apple.com/us/podcast/id1501415151"
+      "https://podcasts.apple.com/us/podcast/id1501415151",
+      "applepodcasts"
     ],
     [
       "Spotify",
-      "https://open.spotify.com/show/6nzBIpVj0Og3Z5rVVDDIMC"
+      "https://open.spotify.com/show/6nzBIpVj0Og3Z5rVVDDIMC",
+      "spotify"
     ],
     [
       "Amazon Music",
-      "https://www.amazon.com/Greg-Cote-Show/dp/B08JJV12PZ"
+      "https://www.amazon.com/Greg-Cote-Show/dp/B08JJV12PZ",
+      "amazonmusic"
     ],
     [
       "iHeartRadio",
-      "https://www.iheart.com/podcast/269-the-greg-cote-show-with-gr-59436082/"
+      "https://www.iheart.com/podcast/269-the-greg-cote-show-with-gr-59436082/",
+      "iheartradio"
     ],
     [
       "RSS feed",
-      "https://feeds.captivate.fm/thegregcoteshow/"
+      "https://feeds.captivate.fm/thegregcoteshow/",
+      "rss"
     ]
   ],
   "social": [
     [
       "X",
-      "https://twitter.com/TheGregCoteShow"
+      "https://twitter.com/TheGregCoteShow",
+      "x"
     ],
     [
       "Instagram",
-      "https://www.instagram.com/thegregcoteshow/"
+      "https://www.instagram.com/thegregcoteshow/",
+      "instagram"
     ],
     [
       "TikTok",
-      "https://www.tiktok.com/@thegregcoteshow"
+      "https://www.tiktok.com/@thegregcoteshow",
+      "tiktok"
     ],
     [
       "Substack",
-      "https://substack.com/@thegregcote"
+      "https://substack.com/@thegregcote",
+      "substack"
     ]
   ],
   "shop": [
     [
       "Merch store",
       "Shirts, hats, even dog bandanas.",
-      "https://the-greg-cote-show.myspreadshop.com/"
+      "https://the-greg-cote-show.myspreadshop.com/",
+      "merch.webp"
     ],
     [
       "Hee Haw Three",
       "The Hee Haw Three collection.",
-      "https://greg-cote-hee-haw-three.myspreadshop.com/"
+      "https://greg-cote-hee-haw-three.myspreadshop.com/",
+      ""
     ],
     [
       "Sex and the Animals",
       "The new book by Ron Magill and Greg Cote.",
-      "https://www.stablebookgroup.com/products/sex-and-the-animals?variant=53678191313169"
+      "https://www.stablebookgroup.com/products/sex-and-the-animals?variant=53678191313169",
+      ""
     ],
     [
       "The Pride of a Lion",
       "By Ron Magill and Greg Cote. What the animal kingdom can teach us about survival, fear and family.",
-      "https://store.mangopublishinggroup.com/products/the-pride-of-a-lion"
+      "https://store.mangopublishinggroup.com/products/the-pride-of-a-lion",
+      "pride-of-a-lion.webp"
     ],
     [
       "Back in My Day",
       "By Greg Cote. Witty satire debunking the hype of \"new and improved.\"",
-      "https://store.mangopublishinggroup.com/products/back-in-my-day"
+      "https://store.mangopublishinggroup.com/products/back-in-my-day",
+      "back-in-my-day.webp"
     ]
   ],
   "slug_overrides": {

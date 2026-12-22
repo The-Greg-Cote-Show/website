@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "_site"
 DATA = ROOT / "data" / "episodes.json"
 C = json.loads((ROOT / "site.json").read_text("utf-8"))
+ICONS = json.loads((ROOT / "icons.json").read_text("utf-8"))
 BASE = os.environ.get("BASE_PATH", "").rstrip("/")
 ITUNES = "{http://www.itunes.com/dtds/podcast-1.0.dtd}"
 e = html.escape
@@ -153,7 +154,7 @@ def url(path=""):
 
 def day(ep):
     d = parsedate(ep)
-    return f"{d:%B} {d.day}, {d.year}"
+    return f"{d:%b} {d.day}, {d.year}"
 
 
 def parsedate(ep):
@@ -171,9 +172,13 @@ def meta(ep):
 
 
 def links(rows, cls):
-    return f'<ul class="{cls}">' + "".join(f'<li><a href="{e(u)}">{e(n)}</a></li>' for n, u in rows) + "</ul>"
+    out = "".join(f'<li><a href="{e(u)}"><svg class="i-{k}" viewBox="0 0 24 24" aria-hidden="true"><path d="{ICONS[k]}"/></svg>'
+                  f'<span>{e(n)}</span></a></li>' for n, u, k in rows)
+    return f'<ul class="{cls}">{out}</ul>'
 
 
+MIC = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V5a4 4 0 0 0-8 0v6a4 4 0 0 0 4 4zm7-4a1 1 0 0 0-2 0 5 5 0 0 1-10 0 '
+       '1 1 0 0 0-2 0 7 7 0 0 0 6 6.9V20H8.500a1 1 0 0 0 0 2h7a1 1 0 0 0 0-2H13v-2.100A7 7 0 0 0 19 11z"/></svg>')
 NAV = [("Episodes", "episodes/"), ("Videos", "videos/"), ("Shop", "store/"), ("About", "about/"), ("Contact", "contact/")]
 
 
@@ -181,15 +186,7 @@ def page(path, title, body, desc=None, extra=""):
     full = C["title"] if not title else f"{title} | {C['title']}"
     nav = "".join(f'<a href="{url(p)}"{" aria-current=page" if p == path else ""}>{n}</a>' for n, p in NAV)
     robots = '<meta name="robots" content="noindex">' if C["preview"] else f'<link rel="canonical" href="{C["live_url"]}/{path}">'
-    early = looks = ""
-    if C["preview"]:  # look picker, for choosing a design. Goes away when preview is off.
-        early = f'''<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,100..125,400..900;1,100..125,400..900&family=Bowlby+One&family=Karla:wght@400;600;700&family=Libre+Franklin:wght@400;600;900&display=swap">
-<link rel="stylesheet" href="{url('static/looks.css')}">
-<script>(()=>{{let k=new URLSearchParams(location.search).get("look");try{{k?localStorage.look=k:k=localStorage.look}}catch{{}}document.documentElement.dataset.look=k||"first"}})()</script>
-'''
-        looks = '<div class="looks" role="group" aria-label="Try a look"><span>Try a look</span>' + "".join(
-            f'<button type="button" data-set="{k}">{n}</button>' for k, n in
-            [("first", "First pass"), ("sports", "Sports section"), ("program", "Game program"), ("news", "Local news")]) + "</div>\n"
+    fab = "" if path == "voicemail/" else f'<a class="fab" href="{url("voicemail/")}" aria-label="Leave a voicemail">{MIC}</a>'
     doc = f"""<!doctype html>
 <html lang="en">
 <head>
@@ -206,23 +203,25 @@ def page(path, title, body, desc=None, extra=""):
 <link rel="alternate" type="application/rss+xml" title="{e(C['title'])}" href="{e(C['feed'])}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Oxygen:wght@400;700&display=swap">
 <link rel="stylesheet" href="{url('static/style.css')}">
 <script src="{url('static/app.js')}" defer></script>
-{early}{extra}</head>
+{extra}</head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap">
-<a class="brand" href="{url()}"><img src="{url('static/logo.webp')}" width="56" height="56" alt="">The Greg Cote Show</a>
+<a class="brand" href="{url()}"><img src="{url('static/logo-small.webp')}" width="44" height="44" alt=""><span>The Greg Cote Show <span class="with">with Greg Cote</span></span></a>
 <nav aria-label="Main">{nav}</nav>
-<a class="btn small" href="{url('voicemail/')}">Leave a voicemail</a>
+{links(C['social'], 'icons')}
 </div></header>
 <main id="main">{body}</main>
 <footer><div class="wrap">
-{links(C['players'], 'inline')}{links(C['social'], 'inline')}
-<p>&copy; That Kinda Thing Productions, L.L.C.</p>
+<div><strong>{e(C['title'])}</strong><p>&copy; That Kinda Thing Productions, L.L.C.</p></div>
+<nav aria-label="Footer">{nav}<a href="{url('reviews/')}">Reviews</a><a href="{url('voicemail/')}">Voicemail</a></nav>
+{links(C['social'], 'icons')}
 </div></footer>
-{looks}</body>
+{fab}
+</body>
 </html>
 """
     f = OUT / path / "index.html" if not path.endswith(".html") else OUT / path
@@ -230,8 +229,16 @@ def page(path, title, body, desc=None, extra=""):
     f.write_text(doc, "utf-8", newline="\n")
 
 
+def thumb(ep, cls="thumb"):
+    if ep.get("video"):
+        return f'<span class="{cls}"><img src="https://i.ytimg.com/vi/{e(ep["video"])}/mqdefault.jpg" width="320" height="180" alt="" loading="lazy"></span>'
+    return f'<span class="{cls} plain"><span>{e(ep["number"]) or "GCS"}</span></span>'
+
+
 def player(ep):
-    return f'<audio controls preload="none" src="{e(ep["audio"])}" aria-label="Play {e(head(ep))}"></audio>'
+    return (f'<div class="player" data-length="{e(ep["duration"])}">{thumb(ep, "cover")}<div class="deck">'
+            f'<p class="track"><span>Listen</span><strong>{e(head(ep))}</strong></p>'
+            f'<audio controls preload="none" src="{e(ep["audio"])}" aria-label="Play {e(head(ep))}"></audio></div></div>')
 
 
 def video(ep):
@@ -245,7 +252,8 @@ def video(ep):
 def row(ep):
     year = parsedate(ep).year
     return (f'<li data-year="{year}" data-find="{e((ep["title"] + " " + ep["text"]).lower())}">'
-            f'<a href="{url(ep["slug"] + "/")}"><strong>{e(head(ep))}</strong><span>{meta(ep)}</span></a></li>')
+            f'<a href="{url(ep["slug"] + "/")}">{thumb(ep)}<span class="info"><span class="meta">{meta(ep)}</span>'
+            f'<strong>{e(head(ep))}</strong><span class="desc">{e(ep["short"])}</span></span></a></li>')
 
 
 def build(eps):
@@ -265,20 +273,18 @@ def build(eps):
 
     page("", "", f"""
 <section class="now{'' if new.get('video') else ' novideo'}"><div class="wrap">
-<div class="now-head"><p class="label">This week's episode</p>
-<h1><a href="{url(new['slug'] + '/')}">{e(head(new))}</a></h1><p class="meta">{meta(new)}</p></div>
-{video(new)}
-<div class="now-audio"><h2>Just listen</h2>{player(new)}{links(C['players'], 'players')}</div>
-<p class="now-short">{e(new['short'])} <a href="{url(new['slug'] + '/')}">Show notes</a></p>
+<div class="watch">{video(new)}{player(new)}</div>
+<div class="about"><p class="meta">Latest episode &middot; {day(new)}</p>
+<h1><a href="{url(new['slug'] + '/')}">{e(head(new))}</a></h1>
+<p>{e(new['short'])}</p><p><a class="btn light" href="{url(new['slug'] + '/')}">Show notes</a></p>
+{links(C['players'], 'apps')}</div>
 </div></section>
-<div class="below wrap">
-<section class="talk"><h2>Get on the show</h2>
+<section class="talk"><div class="wrap"><div><h2>Get on the show</h2>
 <p>Got a take, a gripe or a question for Greg? Leave a voicemail and you might hear it on an episode.</p>
-<p class="acts"><a class="btn" href="{url('voicemail/')}">Leave a voicemail</a> <a class="btn ghost" href="{url('contact/')}">Send an email</a></p></section>
-<section class="recent"><h2>Recent episodes</h2>
-<ul class="list">{''.join(row(x) for x in eps[1:9])}</ul>
-<p><a class="more" href="{url('episodes/')}">All {len(eps)} episodes</a></p></section>
-</div>
+<p class="acts"><a class="btn light" href="{url('voicemail/')}">{MIC} Leave a voicemail</a> <a class="btn" href="{url('contact/')}">Send an email</a></p></div>
+</div></section>
+<section class="wrap recent"><div class="bar"><h2>Recent episodes</h2><a href="{url('episodes/')}">View all {len(eps)}</a></div>
+<ul class="list">{''.join(row(x) for x in eps[1:9])}</ul></section>
 """)
 
     years = sorted({parsedate(x).year for x in eps}, reverse=True)
@@ -297,20 +303,21 @@ def build(eps):
                          "partOfSeries": {"@type": "PodcastSeries", "name": C["title"], "url": C["live_url"]}}).replace("<", "\\u003c")
         page(ep["slug"] + "/", ep["title"], f"""<article class="wrap narrow">
 <p class="meta">{meta(ep)}</p><h1>{e(head(ep))}</h1>{video(ep)}{player(ep)}
-{links(C['players'], 'players')}
+{links(C['players'], 'apps')}
 <h2>Show notes</h2><div class="notes">{ep['html']}</div>
 <nav class="near" aria-label="More episodes">{''.join(f'<a href="{url(x["slug"] + "/")}"><span>{w}</span>{e(head(x))}</a>' for w, x in near)}</nav>
 </article>""", ep["short"], f'<script type="application/ld+json">{ld}</script>\n')
 
     page("videos/", "Videos", f'<div class="wrap"><h1>Videos</h1>{embed}</div>')
     page("store/", "Shop", '<div class="wrap"><h1>Shop</h1><ul class="shop">' + "".join(
-        f'<li><a href="{e(u)}"><strong>{e(n)}</strong><span>{e(d)}</span></a></li>' for n, d, u in C["shop"]) + "</ul></div>")
+        f'<li><a href="{e(u)}">' + (f'<img src="{url("static/" + pic)}" alt="" loading="lazy">' if pic else "")
+        + f'<span><strong>{e(n)}</strong>{e(d)}</span></a></li>' for n, d, u, pic in C["shop"]) + "</ul></div>")
     page("about/", "About", f"""<div class="wrap narrow"><h1>About</h1><p>{e(C['description'])}</p>
-<p>New episodes come out every Monday.</p><h2>Listen</h2>{links(C['players'], 'players')}
-<h2>Follow</h2>{links(C['social'], 'players')}</div>""")
-    page("follow/", "Follow", f'<div class="wrap narrow"><h1>Follow the show</h1>{links(C["players"], "players")}{links(C["social"], "players")}</div>')
+<p>New episodes come out every Monday.</p><h2>Listen</h2>{links(C['players'], 'apps')}
+<h2>Follow</h2>{links(C['social'], 'apps')}</div>""")
+    page("follow/", "Follow", f'<div class="wrap narrow"><h1>Follow the show</h1>{links(C["players"], "apps")}{links(C["social"], "apps")}</div>')
     page("reviews/", "Reviews", f"""<div class="wrap narrow"><h1>Reviews</h1><p>Like the show? A rating helps new listeners find it.</p>
-{links([("Rate on Apple Podcasts", C["players"][0][1]), ("Rate on Spotify", C["players"][1][1])], "players")}</div>""")
+{links([("Rate on Apple Podcasts", C["players"][0][1], "applepodcasts"), ("Rate on Spotify", C["players"][1][1], "spotify")], "apps")}</div>""")
 
     off = '<p class="notice">Preview: this form is not connected yet, so nothing can be sent from here.</p>'
     page("contact/", "Contact", f"""<div class="wrap narrow"><h1>Send an email</h1>
@@ -320,16 +327,16 @@ def build(eps):
 <label>Email address <input name="email" type="email" autocomplete="email" required maxlength="200"></label>
 <label>Message <textarea name="message" rows="7" required maxlength="5000"></textarea></label>
 <label class="trap" aria-hidden="true">Leave blank <input name="website" tabindex="-1" autocomplete="off"></label>
-<button class="btn"{'' if C['message_endpoint'] else ' disabled'}>Send message</button><p class="status" role="status"></p></form></div>""")
+<button class="btn light"{'' if C['message_endpoint'] else ' disabled'}>Send message</button><p class="status" role="status"></p></form></div>""")
     page("voicemail/", "Leave a voicemail", f"""<div class="wrap narrow"><h1>Leave a voicemail</h1>
 <p>Record up to {C['voicemail_seconds'] // 60} minutes right here in your browser. You can listen back before you send it.</p>{'' if C['voicemail_endpoint'] else off}
 <div id="vm" data-endpoint="{e(C['voicemail_endpoint'])}" data-max="{C['voicemail_seconds']}">
 <p class="clock" aria-live="off">0:00</p>
-<button class="btn" id="rec" type="button">Start recording</button>
+<button class="btn red" id="rec" type="button">Start recording</button>
 <div id="review" hidden><audio controls id="playback"></audio>
 <form class="stack"><label>Your name <input name="name" autocomplete="name" required maxlength="100"></label>
 <label>Email address <input name="email" type="email" autocomplete="email" required maxlength="200"></label>
-<button class="btn"{'' if C['voicemail_endpoint'] else ' disabled'}>Send voicemail</button></form></div>
+<button class="btn light"{'' if C['voicemail_endpoint'] else ' disabled'}>Send voicemail</button></form></div>
 <p class="status" role="status"></p></div>
 <p class="fine">By recording, you consent to being recorded and to your message being stored, edited and publicly used by this podcast.</p>
 <noscript><p class="notice">Recording needs JavaScript. You can still <a href="{url('contact/')}">send an email</a>.</p></noscript></div>""")
