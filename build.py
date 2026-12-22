@@ -4,7 +4,7 @@
   python build.py --offline  build from the saved data/episodes.json
 BASE_PATH (environment) is the folder the site is served from, e.g. /website
 """
-import html, json, os, re, shutil, sys, unicodedata, urllib.request
+import html, json, os, re, shutil, sys, time, unicodedata, urllib.request
 import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
@@ -40,6 +40,8 @@ class Clean(HTMLParser):
             self.text.append(" ")
 
     def handle_endtag(self, tag):
+        if tag == "p" and self.text and self.text[-1].strip()[-1:].isalnum():
+            self.text.append(".")  # so summaries do not run paragraphs together
         if tag in self.OK and tag != "br":
             self.out.append(f"</{tag}>")
 
@@ -53,6 +55,28 @@ def slugify(title):
     return re.sub(r"[-\s]+", "-", re.sub(r"[^\w\s-]", "", t)).strip("-_")
 
 
+def videos():
+    """Episode number -> YouTube id, from the newest videos in the Episodes playlist."""
+    link = "https://www.youtube.com/feeds/videos.xml?playlist_id=" + C["youtube_playlist"]
+    for wait in (2, 5, 10, 0):  # YouTube's feed often fails, then works a moment later
+        try:
+            with urllib.request.urlopen(link, timeout=20) as r:
+                root = ET.fromstring(r.read())
+            break
+        except (OSError, ET.ParseError) as err:
+            print("YouTube feed:", err)
+            time.sleep(wait)
+    else:
+        print("Skipping new videos this time. Saved ones are kept.")
+        return {}
+    ns, found = {"a": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015"}, {}
+    for v in root.findall("a:entry", ns):
+        m = re.search(r"\bEpisode (\d+)", v.findtext("a:title", "", ns))
+        if m and int(m[1]) >= 194:  # numbers restarted every year before 194
+            found.setdefault(m[1], v.findtext("yt:videoId", "", ns))
+    return found
+
+
 def fetch():
     req = urllib.request.Request(C["feed"], headers={"User-Agent": "podcast-site-builder"})
     with urllib.request.urlopen(req, timeout=60) as r:
@@ -60,6 +84,7 @@ def fetch():
     old = json.loads(DATA.read_text("utf-8")) if DATA.exists() else []
     # An episode keeps the address it was first published at, even if it is retitled.
     known = {x["guid"]: x["slug"] for x in old}
+    saved, tube = {x["guid"]: x.get("video", "") for x in old}, videos()
     eps = []
     for i in items:
         title, enc = (i.findtext("title") or "").strip(), i.find("enclosure")
@@ -72,8 +97,9 @@ def fetch():
             "guid": guid, "title": title, "date": d.isoformat(),
             "number": m[1] if m else "", "name": (m[2] if m and m[2] else ""),
             "slug": known.get(guid) or C["slug_overrides"].get(title) or slugify(title),
-            "audio": enc.get("url"), "duration": i.findtext(ITUNES + "duration") or "",
+            "audio": enc.get("url"), "duration": (i.findtext(ITUNES + "duration") or "").removeprefix("0"),
             "notes": i.findtext("description") or "",
+            "video": saved.get(guid) or tube.get(m[1] if m else "", ""),
         })
     if len(eps) < max(1, len(old) - 5):
         sys.exit(f"Feed has {len(eps)} episodes but {len(old)} are saved. Stopping so the site is not gutted.")
@@ -119,6 +145,15 @@ def page(path, title, body, desc=None, extra=""):
     full = C["title"] if not title else f"{title} | {C['title']}"
     nav = "".join(f'<a href="{url(p)}"{" aria-current=page" if p == path else ""}>{n}</a>' for n, p in NAV)
     robots = '<meta name="robots" content="noindex">' if C["preview"] else f'<link rel="canonical" href="{C["live_url"]}/{path}">'
+    early = looks = ""
+    if C["preview"]:  # look picker, for choosing a design. Goes away when preview is off.
+        early = f'''<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,100..125,400..900;1,100..125,400..900&family=Bowlby+One&family=Karla:wght@400;600;700&family=Libre+Franklin:wght@400;600;900&display=swap">
+<link rel="stylesheet" href="{url('static/looks.css')}">
+<script>(()=>{{let k=new URLSearchParams(location.search).get("look");try{{k?localStorage.look=k:k=localStorage.look}}catch{{}}document.documentElement.dataset.look=k||"first"}})()</script>
+'''
+        looks = '<div class="looks" role="group" aria-label="Try a look"><span>Try a look</span>' + "".join(
+            f'<button type="button" data-set="{k}">{n}</button>' for k, n in
+            [("first", "First pass"), ("sports", "Sports section"), ("program", "Game program"), ("news", "Local news")]) + "</div>\n"
     doc = f"""<!doctype html>
 <html lang="en">
 <head>
@@ -138,11 +173,11 @@ def page(path, title, body, desc=None, extra=""):
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="{url('static/style.css')}">
 <script src="{url('static/app.js')}" defer></script>
-{extra}</head>
+{early}{extra}</head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap">
-<a class="brand" href="{url()}">The Greg Cote Show</a>
+<a class="brand" href="{url()}"><img src="{url('static/logo.webp')}" width="56" height="56" alt="">The Greg Cote Show</a>
 <nav aria-label="Main">{nav}</nav>
 <a class="btn small" href="{url('voicemail/')}">Leave a voicemail</a>
 </div></header>
@@ -151,7 +186,7 @@ def page(path, title, body, desc=None, extra=""):
 {links(C['players'], 'inline')}{links(C['social'], 'inline')}
 <p>&copy; That Kinda Thing Productions, L.L.C.</p>
 </div></footer>
-</body>
+{looks}</body>
 </html>
 """
     f = OUT / path / "index.html" if not path.endswith(".html") else OUT / path
@@ -161,6 +196,14 @@ def page(path, title, body, desc=None, extra=""):
 
 def player(ep):
     return f'<audio controls preload="none" src="{e(ep["audio"])}" aria-label="Play {e(head(ep))}"></audio>'
+
+
+def video(ep):
+    if not ep.get("video"):
+        return ""
+    return (f'<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/{e(ep["video"])}" title="Video: {e(head(ep))}" '
+            'allow="fullscreen; picture-in-picture; encrypted-media" allowfullscreen '
+            'referrerpolicy="strict-origin-when-cross-origin"></iframe></div>')
 
 
 def row(ep):
@@ -185,23 +228,21 @@ def build(eps):
              'referrerpolicy="strict-origin-when-cross-origin"></iframe></div>')
 
     page("", "", f"""
-<section class="hero"><div class="wrap">
-<h1><img src="{url('static/logo.webp')}" width="720" height="720" alt="{e(C['title'])}"></h1>
-<div class="latest"><p class="label">Latest episode</p>
-<h2><a href="{url(new['slug'] + '/')}">{e(head(new))}</a></h2>
-<p class="meta">{meta(new)}</p><p>{e(new['short'])}</p>
-{player(new)}
-{links(C['players'], 'players')}</div>
+<section class="now{'' if new.get('video') else ' novideo'}"><div class="wrap">
+<div class="now-head"><p class="label">This week's episode</p>
+<h1><a href="{url(new['slug'] + '/')}">{e(head(new))}</a></h1><p class="meta">{meta(new)}</p></div>
+{video(new)}
+<div class="now-audio"><h2>Just listen</h2>{player(new)}{links(C['players'], 'players')}</div>
+<p class="now-short">{e(new['short'])} <a href="{url(new['slug'] + '/')}">Show notes</a></p>
 </div></section>
-<section class="talk"><div class="wrap">
-<h2>Get on the show</h2>
+<div class="below wrap">
+<section class="talk"><h2>Get on the show</h2>
 <p>Got a take, a gripe or a question for Greg? Leave a voicemail and you might hear it on an episode.</p>
-<p><a class="btn" href="{url('voicemail/')}">Leave a voicemail</a> <a class="btn ghost" href="{url('contact/')}">Send an email</a></p>
-</div></section>
-<section class="wrap"><h2>Recent episodes</h2>
+<p class="acts"><a class="btn" href="{url('voicemail/')}">Leave a voicemail</a> <a class="btn ghost" href="{url('contact/')}">Send an email</a></p></section>
+<section class="recent"><h2>Recent episodes</h2>
 <ul class="list">{''.join(row(x) for x in eps[1:9])}</ul>
 <p><a class="more" href="{url('episodes/')}">All {len(eps)} episodes</a></p></section>
-<section class="wrap"><h2>Watch</h2>{embed}</section>
+</div>
 """)
 
     years = sorted({parsedate(x).year for x in eps}, reverse=True)
@@ -219,7 +260,7 @@ def build(eps):
                          "associatedMedia": {"@type": "MediaObject", "contentUrl": ep["audio"]},
                          "partOfSeries": {"@type": "PodcastSeries", "name": C["title"], "url": C["live_url"]}}).replace("<", "\\u003c")
         page(ep["slug"] + "/", ep["title"], f"""<article class="wrap narrow">
-<p class="meta">{meta(ep)}</p><h1>{e(head(ep))}</h1>{player(ep)}
+<p class="meta">{meta(ep)}</p><h1>{e(head(ep))}</h1>{video(ep)}{player(ep)}
 {links(C['players'], 'players')}
 <h2>Show notes</h2><div class="notes">{ep['html']}</div>
 <nav class="near" aria-label="More episodes">{''.join(f'<a href="{url(x["slug"] + "/")}"><span>{w}</span>{e(head(x))}</a>' for w, x in near)}</nav>

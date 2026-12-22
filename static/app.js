@@ -99,3 +99,14 @@ if (vm) {
     send(form, vm.dataset.endpoint, body, status, "Sent. Thanks for calling in!");
   });
 }
+
+// Look picker (preview only)
+const looks = document.querySelectorAll(".looks button");
+const mark = () => looks.forEach(b => b.setAttribute("aria-pressed", b.dataset.set === document.documentElement.dataset.look));
+looks.forEach(b => b.addEventListener("click", () => {
+  document.documentElement.dataset.look = b.dataset.set;
+  try { localStorage.look = b.dataset.set; } catch {}
+  const u = new URL(location); u.searchParams.set("look", b.dataset.set); history.replaceState(null, "", u);
+  mark();
+}));
+mark();
