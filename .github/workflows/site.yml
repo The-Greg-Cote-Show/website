@@ -1,0 +1,52 @@
+name: Build site
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    # Mondays around the 7 AM Eastern release, summer and winter
+    - cron: "7,22,37,52 11-13 * * 1"
+    # Every 6 hours otherwise
+    - cron: "17 */6 * * *"
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: site
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - id: pages
+        uses: actions/configure-pages@v5
+      - run: python build.py
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+      - run: python check.py
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+      # Weekly commits keep an archive, and stop GitHub pausing the schedule after 60 quiet days.
+      - name: Save the episode list if it changed
+        run: |
+          git add data/episodes.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update episode list"
+          git push
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4

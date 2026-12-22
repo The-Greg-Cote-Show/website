@@ -1,0 +1,82 @@
+{
+  "title": "The Greg Cote Show with Greg Cote",
+  "description": "Each week, Greg Cote, the longtime Miami Herald columnist and regular on The Dan Le Batard Show, offers his serious and not-so-serious takes on the sports world in South Florida, and beyond.",
+  "live_url": "https://www.thegregcoteshow.com",
+  "feed": "https://feeds.captivate.fm/thegregcoteshow/",
+  "preview": true,
+  "message_endpoint": "",
+  "voicemail_endpoint": "",
+  "voicemail_seconds": 120,
+  "youtube_playlist": "PL1lNDYbjollJlrWr_rnAiRxLFn2lrNzJD",
+  "players": [
+    [
+      "Apple Podcasts",
+      "https://podcasts.apple.com/us/podcast/id1501415151"
+    ],
+    [
+      "Spotify",
+      "https://open.spotify.com/show/6nzBIpVj0Og3Z5rVVDDIMC"
+    ],
+    [
+      "Amazon Music",
+      "https://www.amazon.com/Greg-Cote-Show/dp/B08JJV12PZ"
+    ],
+    [
+      "iHeartRadio",
+      "https://www.iheart.com/podcast/269-the-greg-cote-show-with-gr-59436082/"
+    ],
+    [
+      "RSS feed",
+      "https://feeds.captivate.fm/thegregcoteshow/"
+    ]
+  ],
+  "social": [
+    [
+      "X",
+      "https://twitter.com/TheGregCoteShow"
+    ],
+    [
+      "Instagram",
+      "https://www.instagram.com/thegregcoteshow/"
+    ],
+    [
+      "TikTok",
+      "https://www.tiktok.com/@thegregcoteshow"
+    ],
+    [
+      "Substack",
+      "https://substack.com/@thegregcote"
+    ]
+  ],
+  "shop": [
+    [
+      "Merch store",
+      "Shirts, hats, even dog bandanas.",
+      "https://the-greg-cote-show.myspreadshop.com/"
+    ],
+    [
+      "Hee Haw Three",
+      "The Hee Haw Three collection.",
+      "https://greg-cote-hee-haw-three.myspreadshop.com/"
+    ],
+    [
+      "Sex and the Animals",
+      "The new book by Ron Magill and Greg Cote.",
+      "https://www.stablebookgroup.com/products/sex-and-the-animals?variant=53678191313169"
+    ],
+    [
+      "The Pride of a Lion",
+      "By Ron Magill and Greg Cote. What the animal kingdom can teach us about survival, fear and family.",
+      "https://store.mangopublishinggroup.com/products/the-pride-of-a-lion"
+    ],
+    [
+      "Back in My Day",
+      "By Greg Cote. Witty satire debunking the hype of \"new and improved.\"",
+      "https://store.mangopublishinggroup.com/products/back-in-my-day"
+    ]
+  ],
+  "slug_overrides": {
+    "The Greg Cote Show (2020): Episode 1": "greg-cote-show-2020-episode-1",
+    "The Greg Cote Show (2026): Episode 349 - Peter King, John Madden, Yoko Ono, and an Olive Tree Walk into a Bar": "the-greg-cote-show-2026-episode-349-peter-king-john-madden-yoko-ono-and-an-olive-tree-walk-i"
+  }
+}
