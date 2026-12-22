@@ -55,26 +55,62 @@ def slugify(title):
     return re.sub(r"[-\s]+", "-", re.sub(r"[^\w\s-]", "", t)).strip("-_")
 
 
+def get(link):
+    req = urllib.request.Request(link, headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "en-US"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return r.read().decode("utf-8")
+
+
+def from_feed(playlist):
+    ns = {"a": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015"}
+    root = ET.fromstring(get("https://www.youtube.com/feeds/videos.xml?playlist_id=" + playlist))
+    return [(v.findtext("yt:videoId", "", ns), v.findtext("a:title", "", ns)) for v in root.findall("a:entry", ns)]
+
+
+def from_page(playlist):
+    page_html = get("https://www.youtube.com/playlist?list=" + playlist)
+    data, _ = json.JSONDecoder().raw_decode(page_html, page_html.index("{", page_html.index("ytInitialData =")))
+    out = []
+
+    def walk(x):
+        if isinstance(x, list):
+            for y in x:
+                walk(y)
+        elif isinstance(x, dict):
+            if "playlistVideoRenderer" in x:
+                v = x["playlistVideoRenderer"]
+                out.append((v["videoId"], "".join(r["text"] for r in v["title"]["runs"])))
+            elif "lockupViewModel" in x:
+                v = x["lockupViewModel"]
+                out.append((v["contentId"], v["metadata"]["lockupMetadataViewModel"]["title"]["content"]))
+            else:
+                for y in x.values():
+                    walk(y)
+    walk(data)
+    return out
+
+
 def videos():
-    """Episode number -> YouTube id, from the newest videos in the Episodes playlist."""
-    link = "https://www.youtube.com/feeds/videos.xml?playlist_id=" + C["youtube_playlist"]
-    for wait in (2, 5, 10, 0):  # YouTube's feed often fails, then works a moment later
+    """Episode number -> YouTube id, from the Episodes playlist.
+
+    YouTube's feed fails often, so the playlist page is the backup. If both fail,
+    saved videos stay and the next scheduled build tries again."""
+    for source in (from_feed, from_page, from_feed, from_page):
         try:
-            with urllib.request.urlopen(link, timeout=20) as r:
-                root = ET.fromstring(r.read())
-            break
-        except (OSError, ET.ParseError) as err:
-            print("YouTube feed:", err)
-            time.sleep(wait)
-    else:
-        print("Skipping new videos this time. Saved ones are kept.")
-        return {}
-    ns, found = {"a": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015"}, {}
-    for v in root.findall("a:entry", ns):
-        m = re.search(r"\bEpisode (\d+)", v.findtext("a:title", "", ns))
-        if m and int(m[1]) >= 194:  # numbers restarted every year before 194
-            found.setdefault(m[1], v.findtext("yt:videoId", "", ns))
-    return found
+            found = {}
+            for vid, title in source(C["youtube_playlist"]):
+                m = re.search(r"\bEpisode (\d+)", title)
+                if m and int(m[1]) >= 194 and re.fullmatch(r"[\w-]{11}", vid):  # numbers restarted yearly before 194
+                    found.setdefault(m[1], vid)
+            if found:
+                print(f"YouTube: {len(found)} episode videos via {source.__name__}, newest is {max(found, key=int)}")
+                return found
+            print(f"YouTube: {source.__name__} found nothing")
+        except (OSError, ET.ParseError, ValueError, KeyError, TypeError) as err:
+            print(f"YouTube: {source.__name__} failed: {err}")
+        time.sleep(3)
+    print("::warning::YouTube could not be read, so new episode videos were not added this time.")
+    return {}
 
 
 def fetch():
