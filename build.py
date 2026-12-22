@@ -210,7 +210,7 @@ LOOK_BAR = ('<nav class="looks" aria-label="Preview looks"><div class="wrap"><sp
 
 def page(path, title, body, desc=None, extra=""):
     full = C["title"] if not title else f"{title} | {C['title']}"
-    nav = "".join(f'<a href="{url(p)}"{" aria-current=page" if p == path else ""}>{n}</a>' for n, p in NAV)
+    nav = "".join(f'<a href="{url(p)}"{" aria-current=page" if path.startswith(p) else ""}>{n}</a>' for n, p in NAV)
     extras = "".join(f'<a href="{e(u)}">{e(n)}<span>{e(d)}</span></a>' for n, d, u in C["extras"])
     robots = '<meta name="robots" content="noindex">' if C["preview"] else f'<link rel="canonical" href="{C["live_url"]}/{path}">'
     fab = "" if path == "voicemail/" else f'<a class="fab" href="{url("voicemail/")}" aria-label="Leave a voicemail">{MIC}</a>'
@@ -285,6 +285,65 @@ def row(ep):
             f'<strong>{e(head(ep))}</strong><span class="desc">{e(ep["short"])}</span></span></a></li>')
 
 
+def tabs(rows, path, label, cls):
+    return (f'<nav class="{cls}" aria-label="{label}">'
+            + "".join(f'<a href="{url(p)}"{" aria-current=page" if on else ""}>{e(n)}</a>' for n, p, on in rows) + "</nav>")
+
+
+def shop_top(path):
+    books = path == "store/books/"
+    return ('<div class="wrap"><h1>Shop</h1>'
+            + tabs([("Merch", "store/", not books), ("Books", "store/books/", books)], path, "Shop sections", "tabs"))
+
+
+def designs():
+    """Our own front for the show's store: one logo per collection. Each opens that Spreadshop topic."""
+    art = "https://image.spreadshirtmedia.com/image-server/v1/compositions/"
+    cards = "".join(f'<li><a href="#!{e(link)}"><img src="{art}{e(pic)},width=500,height=500,noPt=true,mediaType=webp" width="500" height="500" alt="" loading="lazy">'
+                    f'<strong>{e(name)}</strong></a></li>' for name, link, pic in C["designs"])
+    return (f'<ul class="designs">{cards}</ul><p class="shopbar"><a class="back" href="#">All designs</a>'
+            '<a class="browse" href="#!/all">Browse every product</a><a class="cart" href="#!/basket">Cart</a></p>')
+
+
+# The store loads when a design is picked. An address ending in #!/something is inside the store; anything else shows our designs.
+SHOP_JS = """const store = () => {
+  const open = /^#!\\/./.test(location.hash), page = document.querySelector(".shopfront");
+  page.classList.toggle("open", open);
+  page.classList.toggle("topic", /[?&]collection=/.test(location.hash));
+  if (open && !window.storeLoading) {
+    window.storeLoading = true;
+    document.head.append(Object.assign(document.createElement("script"), { src: "%s" }));
+  }
+};
+addEventListener("hashchange", store);
+addEventListener("popstate", store);
+store();"""
+
+
+def merch(name, path, shop):
+    """The real Spreadshop, running inside our page. Spreadshop allows one store per page, so each gets its own.
+
+    Browsing and the cart stay here; Spreadshop's own page takes the address and payment."""
+    home = f"https://{shop}.myspreadshop.com"
+    config = json.dumps({"shopName": shop, "prefix": home, "baseId": "merch", "updateMetadata": False})
+    client, front = f"{home}/js/shopclient.nocache.js", path == "store/"
+    start = f"<script>{SHOP_JS % client}</script>" if front else f'<script src="{client}" async></script>'
+    return (shop_top(path) + tabs([(n, p, p == path) for n, p, _ in C["merch"]], path, "Merch stores", "stores")
+            + (f'<div class="shopfront">{designs()}' if front else "<div>")
+            + f'<div class="merch"><div id="merch"><p>Loading the store. If it does not appear, <a href="{home}">open it on Spreadshop</a>.</p></div></div></div>'
+            f'<script>var spread_shop_config = {config};</script>{start}'
+            + (f'<noscript><p class="notice">Shopping here needs JavaScript. You can <a href="{home}">shop on Spreadshop</a> instead.</p></noscript>' if front else "")
+            + "</div>")
+
+
+def book(b):
+    cover = (f'<img src="{url("static/" + b["cover"])}" alt="" loading="lazy">' if b["cover"]
+             else f'<span class="nocover" aria-hidden="true">{e(b["title"])}</span>')
+    buy = "".join(f'<a class="btn{"" if n else " light"}" href="{e(u)}">{e(t)}</a>' for n, (t, u) in enumerate(b["buy"]))
+    return (f'<li>{cover}<div><h2>{e(b["title"])}</h2><p class="meta">By {e(b["by"])}</p><p>{e(b["about"])}</p>'
+            f'<p class="buy">{buy}</p></div></li>')
+
+
 def build(eps):
     if OUT.exists():
         shutil.rmtree(OUT)
@@ -339,9 +398,10 @@ def build(eps):
 </article>""", ep["short"], f'<script type="application/ld+json">{ld}</script>\n')
 
     page("videos/", "Videos", f'<div class="wrap"><h1>Videos</h1>{embed}</div>')
-    page("store/", "Shop", '<div class="wrap"><h1>Shop</h1><ul class="shop">' + "".join(
-        f'<li><a href="{e(u)}">' + (f'<img src="{url("static/" + pic)}" alt="" loading="lazy">' if pic else "")
-        + f'<span><strong>{e(n)}</strong>{e(d)}</span></a></li>' for n, d, u, pic in C["shop"]) + "</ul></div>")
+    for name, path, shop in C["merch"]:
+        page(path, "Shop" if path == "store/" else f"{name} merch", merch(name, path, shop), "Shirts, hats, mugs and more from The Greg Cote Show.")
+    page("store/books/", "Books", shop_top("store/books/") + '<ul class="books">' + "".join(book(b) for b in C["books"]) + "</ul></div>",
+         "Books by Greg Cote.")
     page("about/", "About", f"""<div class="wrap narrow"><h1>About</h1><p>{e(C['description'])}</p>
 <p>New episodes come out every Monday.</p><h2>Listen</h2>{links(C['players'], 'apps')}
 <h2>Follow</h2>{links(C['social'], 'apps')}</div>""")
@@ -376,7 +436,7 @@ def build(eps):
     if C["preview"]:
         (OUT / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
     else:
-        paths = ["", "voicemail/"] + [p for _, p in NAV] + [x["slug"] + "/" for x in eps]
+        paths = ["", "voicemail/", "store/books/"] + [p for _, p, _ in C["merch"] if p != "store/"] + [p for _, p in NAV] + [x["slug"] + "/" for x in eps]
         (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {C['live_url']}/sitemap.xml\n")
         (OUT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
                                          + "".join(f"<url><loc>{C['live_url']}/{p}</loc></url>" for p in paths) + "</urlset>\n")

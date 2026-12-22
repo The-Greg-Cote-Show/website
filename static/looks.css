@@ -90,7 +90,7 @@
 [data-look=theater-miami] {
   --bg: #006a72; --head: #004b52; --card: #00565d; --card-2: #00464c; --line: #2b8c93; --foot: #004b52; --listen: #fc4c02;
   --ink: #fff; --soft: #c5e8ea; --link: #ffd27a; --display: "Outfit", system-ui, sans-serif; --text: "Outfit", system-ui, sans-serif;
-  .desc, .notes, .shop a { color: #e6f6f7; }
+  .desc, .notes { color: #e6f6f7; }
   .player { color: #06262a; border: 0; }
   .player .track span { color: #06262a; }
   .ctl button { color: #06262a; }
@@ -120,7 +120,7 @@
   .top { border-bottom: 4px solid var(--red); }
   .top .wrap, .looks .wrap, body:has(.home) footer .wrap { max-width: 1380px; }
   .top nav a:hover, .top nav a[aria-current] { box-shadow: inset 0 -2px var(--red); }
-  .desc, .notes, .shop a { color: #3a3d45; }
+  .desc, .notes { color: #3a3d45; }
   .btn { background: #fff; color: #14161a; border-color: #757a85; }
   .btn:hover { background: #e4e6ea; border-color: #14161a; color: #14161a; }
   .btn.light { background: #14161a; border-color: #14161a; color: #fff; }
@@ -173,7 +173,7 @@
 [data-look=miami] {
   --bg: #006a72; --head: #004b52; --card: #00565d; --card-2: #00464c; --line: #2b8c93; --foot: #004b52;
   --ink: #fff; --soft: #c5e8ea; --link: #ffd27a; --display: "Outfit", system-ui, sans-serif; --text: "Outfit", system-ui, sans-serif;
-  .desc, .notes, .shop a { color: #e6f6f7; }
+  .desc, .notes { color: #e6f6f7; }
   .now .wrap, .now.novideo .wrap { max-width: none; padding: 0; gap: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
   .now .watch { display: contents; }
   .now .video { border-radius: 0; grid-area: 1 / 1; }

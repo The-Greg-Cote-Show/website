@@ -58,37 +58,70 @@
       "substack"
     ]
   ],
-  "shop": [
-    [
-      "Merch store",
-      "Shirts, hats, even dog bandanas.",
-      "https://the-greg-cote-show.myspreadshop.com/",
-      "merch.webp"
-    ],
-    [
-      "Hee Haw Three",
-      "The Hee Haw Three collection.",
-      "https://greg-cote-hee-haw-three.myspreadshop.com/",
-      ""
-    ],
-    [
-      "Sex and the Animals",
-      "The new book by Ron Magill and Greg Cote.",
-      "https://www.stablebookgroup.com/products/sex-and-the-animals?variant=53678191313169",
-      ""
-    ],
-    [
-      "The Pride of a Lion",
-      "By Ron Magill and Greg Cote. What the animal kingdom can teach us about survival, fear and family.",
-      "https://store.mangopublishinggroup.com/products/the-pride-of-a-lion",
-      "pride-of-a-lion.webp"
-    ],
-    [
-      "Back in My Day",
-      "By Greg Cote. Witty satire debunking the hype of \"new and improved.\"",
-      "https://store.mangopublishinggroup.com/products/back-in-my-day",
-      "back-in-my-day.webp"
-    ]
+  "merch": [
+    ["Show merch", "store/", "the-greg-cote-show"],
+    ["Hee Haw Three", "store/hee-haw-three/", "greg-cote-hee-haw-three"]
+  ],
+  "designs": [
+    ["Catchphrases", "/catchphrases?collection=vqCpajyEKw",
+     "T813A2PA3134PT17X5Y5D1059091507W27186H31493PA4249PT17X20Y1D1059091789W23812H23812/views/1,appearanceId=2"],
+    ["Where's My Click-Click", "/where%27s+my+click-click?collection=aNAFpOWXTz",
+     "T1130A2PA4328PT17X30Y46D1058303396W22867H19395/views/1,appearanceId=2"],
+    ["ThatKindaThing", "/thatkindathing?collection=fXqCMECTEX",
+     "T1130A2PA4328PT17X10Y26D1057010770W26655H19418/views/1,appearanceId=2"],
+    ["Me Maximum", "/me+maximum?collection=EYCxOpGLTe",
+     "T1130A229PA4328PT17X25Y3D1054622028W23800H23296/views/1,appearanceId=229"],
+    ["Hee-Haw Threee!", "/hee-haw+threee%21?collection=puJKdScKFt",
+     "T1130A565PA4328PT17X43Y48D1053648122W20105H19347/views/1,appearanceId=565"],
+    ["The Nice Collection", "/the+nice+collection?collection=AAyYYRUMCu",
+     "T111A2PA4247PT17X70Y22D1050410811W21087H21087/views/1,appearanceId=2"],
+    ["Greg's Lobos", "/greg%27s+lobos?collection=BOlHifvRVl",
+     "T812A2PA4267PT17X68Y38D1046892934W21087H21087/views/1,appearanceId=2"],
+    ["Mornin' Man", "/mornin%27+man?collection=pMdBeFHgrs",
+     "T813A2PA4249PT17X57Y0D1051313697W16500H16500/views/1,appearanceId=2"],
+    ["And Ya Know It!", "/and+ya+know+it%21?collection=FMTsmxMKlF",
+     "T1130A565PA4328PT17X2Y52D1049715873W28300H16691/views/1,appearanceId=565"],
+    ["BAAAAAY!", "/baaaaay%21?collection=fbuRNoFjJP",
+     "T1130A2PA4328PT17X46Y46D1049712812W19441H25000/views/1,appearanceId=2"],
+    ["The Love Collection", "/the+love+collection?collection=kHYrClkZjr",
+     "T1130A228PA4328PT17X19Y50D1048754197W25000H19151/views/1,appearanceId=228"],
+    ["You Say \"Who?\" We Say \"Hoot!\"", "/you+say+%22who%22+we+say+%22hoot%21%22?collection=VZPIsSixpG",
+     "T813A366PA4249PT17X20Y2D1049609244W23900H19537/views/1,appearanceId=2"],
+    ["Show Logo", "/show+logo?collection=hvpowvIhwt",
+     "T1130A2PA4328PT17X42Y42D1044285609W20473H21078/views/1,appearanceId=2"],
+    ["Nellie's Diner", "/nellie%27s+diner?collection=OtcclntdgQ",
+     "T1130A2PA4328PT17X34Y58D1045261381W21996H13553/views/1,appearanceId=2"],
+    ["Floating Head", "/floating+head?collection=yrVQkVhmSt",
+     "T813A506PA4249PT17X67Y4D1045123416W14486H17328/views/1,appearanceId=2"],
+    ["AMFFFT", "/amffft?collection=WAufzNanSN",
+     "T1130A743PA4328PT17X38Y42D1051850775W21087H20244/views/1,appearanceId=743"]
+  ],
+  "books": [
+    {
+      "title": "Sex and the Animals",
+      "by": "Ron Magill and Greg Cote",
+      "about": "The bizarre and beautiful world of procreating in the wild. The new book from the authors of The Pride of a Lion, out February 2, 2027.",
+      "cover": "",
+      "buy": [
+        ["Preorder from the publisher", "https://www.stablebookgroup.com/products/sex-and-the-animals?variant=53678191313169"],
+        ["Amazon", "https://www.amazon.com/gp/product/1646049993"],
+        ["Bookshop.org", "https://bookshop.org/book/9781646049998"]
+      ]
+    },
+    {
+      "title": "The Pride of a Lion",
+      "by": "Ron Magill and Greg Cote",
+      "about": "What the animal kingdom can teach us about survival, fear and family.",
+      "cover": "pride-of-a-lion.webp",
+      "buy": [["Buy at Barnes & Noble", "https://www.barnesandnoble.com/w/the-pride-of-a-lion-ron-magill/1143273030?ean=9781684811663"]]
+    },
+    {
+      "title": "Back in My Day",
+      "by": "Greg Cote, foreword by Dan Le Batard",
+      "about": "Witty satire debunking the myth of \"new and improved.\"",
+      "cover": "back-in-my-day.webp",
+      "buy": [["Buy at Barnes & Noble", "https://www.barnesandnoble.com/w/back-in-my-day-greg-cote/1146145373"]]
+    }
   ],
   "extras": [
     ["PFPI", "Pro Football Predictions Incorporated", "https://pfpi.me/"],
