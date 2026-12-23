@@ -15,6 +15,7 @@
   .now .video, .now.novideo .wrap::before { grid-area: 1 / 1 / 3 / 2; align-self: start; width: 100%; }
   .now.novideo .wrap::before { content: ""; aspect-ratio: 16 / 9; border-radius: 10px; background: url(crew.webp) 52% 30% / cover; }
   .now .listen { display: block; grid-area: 1 / 2; background: var(--listen); border-radius: 10px 10px 0 0; }
+  .now .reach { grid-area: 3 / 1; }
   .now .about > .apps { grid-area: 2 / 2; display: grid; align-content: space-evenly; gap: 6px; margin: 0; padding: 14px 22px; background: var(--card); border-radius: 0 0 10px 10px; }
   .now .about > :not(.apps) { grid-column: 1 / -1; max-width: 860px; }
   .now .about > .meta { margin-top: 26px; }
@@ -65,9 +66,10 @@
   [data-look^=theater] {
     .now .wrap, .now.novideo .wrap { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; padding-block: 0 32px; }
     .now .video, .now.novideo .wrap::before { grid-area: 1 / 1; width: auto; margin-inline: -20px; border-radius: 0; }
-    .now .listen { grid-area: 2 / 1; margin-top: 16px; }
+    .now .reach { grid-area: 2 / 1; }
+    .now .listen { grid-area: 3 / 1; margin-top: 16px; }
     .now:not(.novideo) .player { margin-inline: 0; }
-    .now .about > .apps { grid-area: 3 / 1; padding: 14px 16px; }
+    .now .about > .apps { grid-area: 4 / 1; padding: 14px 16px; }
     .talk .wrap > div { margin-left: 0; }
     .list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px; }
   }

@@ -105,6 +105,41 @@ const more = document.querySelector(".more");
 document.addEventListener("click", ev => { if (!more.contains(ev.target)) more.open = false; });
 document.addEventListener("keydown", ev => { if (ev.key === "Escape" && more.open) { more.open = false; more.querySelector("summary").focus(); } });
 
+// Videos page: step through the episodes
+const reel = document.querySelector(".screen");
+if (reel) {
+  const shows = JSON.parse(reel.querySelector(".shows").textContent);
+  const next = reel.querySelector(".next"), back = reel.querySelector(".back"), title = reel.querySelector("h2 a");
+  let at = 0;
+  const go = n => {
+    if (!shows[n]) return;
+    at = n;
+    const [id, name, when, link] = shows[n], old = reel.querySelector("iframe"), frame = old.cloneNode();
+    // A new frame, not a new address in the old one, so the browser's Back button still leaves the page
+    frame.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1`;
+    frame.title = "Video: " + name;
+    frame.allow = "autoplay; " + old.allow;
+    old.replaceWith(frame);
+    title.textContent = name;
+    title.href = link;
+    reel.querySelector(".which").textContent = n ? "Now playing" : "Latest episode";
+    reel.querySelector(".when").textContent = when;
+    const older = shows[n + 1], newer = shows[n - 1], focused = document.activeElement;
+    next.hidden = !older;
+    if (older) { next.href = older[3]; next.querySelector("strong").textContent = older[1]; }
+    back.hidden = !newer;
+    if (newer) { back.title = "Back to " + newer[1]; back.setAttribute("aria-label", back.title); }
+    if (focused === back && !newer) next.focus();
+    if (focused === next && !older) back.focus();
+  };
+  if (next) next.addEventListener("click", ev => {
+    if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+    ev.preventDefault();
+    go(at + 1);
+  });
+  back.addEventListener("click", () => go(at - 1));
+}
+
 // Podcast player. Without JavaScript, the browser's own controls show instead.
 document.querySelectorAll(".player").forEach(box => {
   const audio = box.querySelector("audio"), clock = s => {

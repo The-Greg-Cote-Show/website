@@ -278,6 +278,28 @@ def video(ep):
             'referrerpolicy="strict-origin-when-cross-origin"></iframe></div>')
 
 
+def full(ep):
+    return f"Episode {ep['number']}: {ep['name']}" if ep["name"] else head(ep)
+
+
+def screen(eps):
+    """The Videos page player: newest episode first, stepping back one at a time. app.js does the switching;
+    without JavaScript the Next link opens that episode's page, which has the video on it."""
+    eps = [x for x in eps if x.get("video")]
+    if not eps:
+        return ""
+    shows = json.dumps([[x["video"], full(x), day(x), url(x["slug"] + "/")] for x in eps], ensure_ascii=False).replace("<", "\\u003c")
+    now, then = eps[0], eps[1] if len(eps) > 1 else None
+    arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>'
+    following = (f'<a class="next" href="{url(then["slug"] + "/")}"><span class="words"><span class="meta">Next:</span> <strong>{e(full(then))}</strong></span>'
+                 f'<span class="arrow">{arrow}</span></a>') if then else ""
+    return (f'<div class="screen"><div class="reel"><div class="current"><button class="arrow back" type="button" hidden>{arrow}</button>'
+            f'<div aria-live="polite"><p class="meta"><span class="which">Latest episode</span> &middot; <span class="when">{day(now)}</span></p>'
+            f'<h2><a href="{url(now["slug"] + "/")}">{e(full(now))}</a></h2></div></div>'
+            f'{following}</div>'
+            f'{video(now)}<script type="application/json" class="shows">{shows}</script></div>')
+
+
 def row(ep):
     year = parsedate(ep).year
     return (f'<li data-year="{year}" data-find="{e((ep["title"] + " " + ep["text"]).lower())}">'
@@ -355,14 +377,13 @@ def build(eps):
         ep["html"], ep["text"] = "".join(c.out), re.sub(r"\s+", " ", "".join(c.text)).strip()
         ep["short"] = ep["text"] if len(ep["text"]) < 230 else ep["text"][:230].rsplit(" ", 1)[0] + "..."
     new = eps[0]
-    embed = (f'<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/videoseries?list={C["youtube_playlist"]}" '
-             'title="Videos from The Greg Cote Show" loading="lazy" allowfullscreen '
-             'referrerpolicy="strict-origin-when-cross-origin"></iframe></div>')
 
     art = f' style="--art:url(https://i.ytimg.com/vi/{e(new["video"])}/mqdefault.jpg)"' if new.get("video") else ""
     page("", "", f"""
 <section class="now{'' if new.get('video') else ' novideo'}"{art}><div class="wrap">
-<div class="watch">{video(new)}<div class="listen">{player(new)}</div></div>
+<div class="watch">{video(new)}
+<p class="reach">Talk to us: <a href="{url('voicemail/')}">Leave a voicemail</a>, <a href="{url('contact/')}">send an email</a> or <a href="{url('reviews/')}">rate and review the show</a>.</p>
+<div class="listen">{player(new)}</div></div>
 <div class="about"><p class="meta">Latest episode &middot; {day(new)}</p>
 <h1><a href="{url(new['slug'] + '/')}">{e(head(new))}</a></h1>
 <p>{e(new['short'])}</p><p><a class="btn light" href="{url(new['slug'] + '/')}">Show notes</a></p>
@@ -397,7 +418,8 @@ def build(eps):
 <nav class="near" aria-label="More episodes">{''.join(f'<a href="{url(x["slug"] + "/")}"><span>{w}</span>{e(head(x))}</a>' for w, x in near)}</nav>
 </article>""", ep["short"], f'<script type="application/ld+json">{ld}</script>\n')
 
-    page("videos/", "Videos", f'<div class="wrap"><h1>Videos</h1>{embed}</div>')
+    page("videos/", "Videos", f'<div class="wrap"><h1>Videos</h1>{screen(eps)}'
+         f'<p><a href="https://www.youtube.com/playlist?list={C["youtube_playlist"]}">See the full playlist on YouTube</a></p></div>')
     for name, path, shop in C["merch"]:
         page(path, "Shop" if path == "store/" else f"{name} merch", merch(name, path, shop), "Shirts, hats, mugs and more from The Greg Cote Show.")
     page("store/books/", "Books", shop_top("store/books/") + '<ul class="books">' + "".join(book(b) for b in C["books"]) + "</ul></div>",
